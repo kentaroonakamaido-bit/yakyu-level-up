@@ -1,0 +1,1651 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>やきゅうレベルアップ ⚾</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #0d3b6e;
+      font-family: -apple-system, 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif;
+      height: 100svh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      overflow: hidden;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    /* ヘッダー */
+    #header {
+      width: 100%;
+      padding: 10px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #0a2d52;
+      flex-shrink: 0;
+    }
+    #q-num  { color: #85c1e9; font-size: 17px; font-weight: bold; }
+    #score  { color: #f1c40f; font-size: 22px; font-weight: bold; }
+    .header-right { display: flex; align-items: center; gap: 12px; }
+    #sound-btn {
+      background: #0a2d52;
+      border: 2px solid #2e6fb0;
+      color: #fff;
+      font-size: 18px;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      line-height: 1;
+      padding: 0;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    #sound-btn.off { opacity: 0.5; border-color: #5d6d7e; }
+
+    /* 問題文 */
+    #q-text {
+      color: white;
+      font-size: 20px;
+      font-weight: bold;
+      text-align: center;
+      padding: 8px 16px 4px;
+      line-height: 1.55;
+      flex-shrink: 0;
+    }
+    #situation {
+      color: #aed6f1;
+      font-size: 14px;
+      text-align: center;
+      padding: 0 10px 6px;
+      flex-shrink: 0;
+    }
+    #step-prompt {
+      display: none;
+      margin: 0 12px 6px;
+      padding: 6px 14px;
+      background: rgba(243,156,18,0.18);
+      border: 2px solid #f39c12;
+      border-radius: 14px;
+      color: #ffe9c7;
+      font-size: 15px;
+      font-weight: bold;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    /* フィールド */
+    #svg-wrap {
+      width: 100%;
+      max-width: 430px;
+      padding: 0 6px;
+      flex-shrink: 1;
+      position: relative;
+    }
+    #field { width: 100%; touch-action: none; display: block; }
+    #play-call {
+      position: absolute;
+      left: 50%;
+      top: 18px;
+      z-index: 3;
+      min-width: 190px;
+      padding: 9px 18px;
+      border: 3px solid #fff;
+      border-radius: 999px;
+      color: #fff;
+      background: rgba(9,44,78,0.9);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+      font-size: 19px;
+      font-weight: 900;
+      text-align: center;
+      transform: translateX(-50%);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s, transform 0.18s;
+    }
+    #play-call.show {
+      opacity: 1;
+      transform: translateX(-50%) scale(1.04);
+    }
+    #skip-play {
+      position: absolute;
+      right: 13px;
+      bottom: 13px;
+      z-index: 3;
+      display: none;
+      padding: 7px 11px;
+      border: 1px solid rgba(255,255,255,0.65);
+      border-radius: 999px;
+      color: #fff;
+      background: rgba(9,44,78,0.76);
+      font: inherit;
+      font-size: 12px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    /* フィードバック */
+    #feedback-area {
+      min-height: 64px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2px 16px;
+      flex-shrink: 0;
+    }
+    #feedback {
+      font-size: 24px;
+      font-weight: bold;
+      text-align: center;
+    }
+    #explanation {
+      font-size: 14px;
+      color: #aed6f1;
+      text-align: center;
+      margin-top: 4px;
+      line-height: 1.5;
+    }
+
+    /* つぎへボタン */
+    #next-btn {
+      display: none;
+      padding: 12px 48px;
+      font-size: 20px;
+      font-weight: bold;
+      background: #e67e22;
+      color: white;
+      border: none;
+      border-radius: 30px;
+      cursor: pointer;
+      flex-shrink: 0;
+      margin-bottom: 8px;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.35);
+    }
+
+    /* ヒント */
+    #hint {
+      color: #5dade2;
+      font-size: 14px;
+      text-align: center;
+      padding: 4px;
+      flex-shrink: 0;
+    }
+
+    /* 完了画面 */
+    #finish-screen {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      text-align: center;
+      padding: 40px 24px;
+      flex: 1;
+      width: 100%;
+    }
+    #finish-screen h1    { font-size: 38px; margin-bottom: 16px; }
+    #final-score         { font-size: 30px; color: #f1c40f; margin-bottom: 12px; }
+    #finish-screen p     { font-size: 18px; color: #aed6f1; margin-bottom: 28px; line-height: 1.6; }
+    #retry-btn {
+      padding: 14px 44px;
+      font-size: 20px;
+      font-weight: bold;
+      background: #27ae60;
+      color: white;
+      border: none;
+      border-radius: 30px;
+      cursor: pointer;
+    }
+    #menu-btn {
+      margin-top: 14px;
+      padding: 12px 40px;
+      font-size: 18px;
+      font-weight: bold;
+      background: #34495e;
+      color: white;
+      border: none;
+      border-radius: 30px;
+      cursor: pointer;
+    }
+
+    /* ヒント（なぜそこに動くの？） */
+    #tip {
+      color: #ffe082;
+      font-size: 13px;
+      text-align: center;
+      padding: 0 14px 6px;
+      line-height: 1.45;
+      flex-shrink: 0;
+    }
+
+    /* スタート画面（編をえらぶ） */
+    #start-screen {
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(160deg, #0d3b6e, #0a2d52);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 40px 24px;
+      z-index: 10;
+    }
+    #start-screen h1 { color: #fff; font-size: 32px; margin-bottom: 6px; }
+    #start-screen .sub { color: #aed6f1; font-size: 16px; margin-bottom: 34px; }
+    .chapter-btn {
+      width: 270px;
+      max-width: 82vw;
+      padding: 22px;
+      margin: 10px 0;
+      font-size: 26px;
+      font-weight: bold;
+      color: #fff;
+      border: none;
+      border-radius: 22px;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.35);
+    }
+    .chapter-btn .cb-sub {
+      display: block;
+      font-size: 13px;
+      font-weight: normal;
+      margin-top: 6px;
+      opacity: 0.92;
+    }
+    #btn-outfield { background: linear-gradient(160deg, #2e86c1, #1f618d); }
+    #btn-infield  { background: linear-gradient(160deg, #27ae60, #1e8449); }
+
+    /* セクションのおしらせ（中継パートに入る前） */
+    #section-intro {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 45, 82, 0.94);
+      display: none;            /* JSで表示 */
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 40px 28px;
+      z-index: 9;
+    }
+    #section-intro .badge { font-size: 52px; margin-bottom: 12px; }
+    #section-intro h2 { color: #ffe082; font-size: 26px; margin-bottom: 14px; }
+    #section-intro p  { color: #eaf2fb; font-size: 17px; line-height: 1.7; margin-bottom: 30px; }
+    #intro-ok {
+      padding: 14px 50px;
+      font-size: 20px;
+      font-weight: bold;
+      background: #e67e22;
+      color: #fff;
+      border: none;
+      border-radius: 30px;
+      cursor: pointer;
+    }
+
+    /* アプリ紹介ページ */
+    #welcome-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      color: #fff;
+      background:
+        radial-gradient(circle at 16% 14%, rgba(255,255,255,0.2) 0 3px, transparent 4px),
+        radial-gradient(circle at 83% 20%, rgba(255,255,255,0.16) 0 4px, transparent 5px),
+        linear-gradient(155deg, #39a9e8 0%, #167ac0 46%, #07528e 100%);
+    }
+    #welcome-screen::after {
+      content: "";
+      position: absolute;
+      left: -10%;
+      right: -10%;
+      bottom: -18vh;
+      height: 45vh;
+      border-radius: 50% 50% 0 0;
+      background:
+        repeating-linear-gradient(100deg, rgba(255,255,255,0.04) 0 28px, rgba(0,0,0,0.025) 28px 56px),
+        #42a943;
+      box-shadow: inset 0 10px 0 rgba(255,255,255,0.15);
+    }
+    .welcome-shell {
+      position: relative;
+      z-index: 1;
+      width: min(940px, 100%);
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      align-items: center;
+      gap: 34px;
+    }
+    .welcome-copy { text-align: left; }
+    .welcome-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 13px;
+      margin-bottom: 13px;
+      border: 2px solid rgba(255,255,255,0.45);
+      border-radius: 999px;
+      background: rgba(5,65,119,0.28);
+      font-size: 14px;
+      font-weight: bold;
+    }
+    .welcome-title {
+      font-size: clamp(36px, 6vw, 64px);
+      line-height: 1.08;
+      letter-spacing: 0.02em;
+      text-shadow: 0 5px 0 rgba(0,53,102,0.35);
+    }
+    .welcome-title .yellow { color: #ffe15a; }
+    .welcome-lead {
+      max-width: 520px;
+      margin: 17px 0 18px;
+      color: #eef9ff;
+      font-size: clamp(16px, 2.2vw, 20px);
+      font-weight: bold;
+      line-height: 1.75;
+    }
+    .welcome-points {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 22px;
+    }
+    .welcome-point {
+      padding: 8px 12px;
+      border-radius: 12px;
+      color: #103b5c;
+      background: rgba(255,255,255,0.93);
+      font-size: 14px;
+      font-weight: bold;
+      box-shadow: 0 3px 0 rgba(0,44,85,0.18);
+    }
+    #welcome-start {
+      position: relative;
+      min-width: 280px;
+      padding: 17px 34px;
+      border: 4px solid #fff4ad;
+      border-radius: 999px;
+      color: #fff;
+      background: linear-gradient(#ff9f28, #e96616);
+      box-shadow: 0 7px 0 #a93b0b, 0 12px 28px rgba(0,0,0,0.28);
+      font: inherit;
+      font-size: 23px;
+      font-weight: 900;
+      cursor: pointer;
+      animation: startPulse 1.9s ease-in-out infinite;
+    }
+    #welcome-start:active {
+      transform: translateY(5px);
+      box-shadow: 0 2px 0 #a93b0b, 0 7px 16px rgba(0,0,0,0.25);
+    }
+    .welcome-note {
+      margin-top: 13px;
+      color: #d9f2ff;
+      font-size: 13px;
+      font-weight: bold;
+    }
+    .welcome-visual {
+      position: relative;
+      width: min(390px, 42vw);
+      justify-self: center;
+      filter: drop-shadow(0 18px 16px rgba(0,37,70,0.27));
+      animation: heroFloat 3.2s ease-in-out infinite;
+    }
+    .welcome-visual svg { display: block; width: 100%; height: auto; }
+    .hero-badge {
+      position: absolute;
+      right: -8px;
+      top: 6%;
+      width: 84px;
+      height: 84px;
+      display: grid;
+      place-items: center;
+      border: 5px solid #fff;
+      border-radius: 50%;
+      background: #ffd83d;
+      color: #17466e;
+      font-size: 13px;
+      font-weight: 900;
+      line-height: 1.25;
+      text-align: center;
+      transform: rotate(9deg);
+      box-shadow: 0 5px 0 #d69c13;
+    }
+    .floating-ball {
+      position: absolute;
+      z-index: 0;
+      font-size: 34px;
+      opacity: 0.75;
+      animation: ballDrift 4s ease-in-out infinite;
+    }
+    .ball-a { left: 6%; top: 18%; }
+    .ball-b { right: 8%; bottom: 20%; animation-delay: -2s; font-size: 24px; }
+    @keyframes startPulse {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-3px) scale(1.025); }
+    }
+    @keyframes heroFloat {
+      0%, 100% { transform: translateY(0) rotate(-1deg); }
+      50% { transform: translateY(-8px) rotate(1deg); }
+    }
+    @keyframes ballDrift {
+      0%, 100% { transform: translate(0,0) rotate(0); }
+      50% { transform: translate(8px,-12px) rotate(25deg); }
+    }
+    @media (max-width: 700px) {
+      #welcome-screen { padding: 20px 20px 16px; }
+      .welcome-shell {
+        grid-template-columns: 1fr;
+        gap: 8px;
+        text-align: center;
+      }
+      .welcome-copy { text-align: center; }
+      .welcome-lead { margin: 11px auto 12px; line-height: 1.55; }
+      .welcome-points { justify-content: center; margin-bottom: 16px; }
+      .welcome-visual { order: -1; width: min(250px, 65vw); }
+      .hero-badge { width: 68px; height: 68px; font-size: 11px; border-width: 4px; }
+      #welcome-start { min-width: min(290px, 90vw); padding: 14px 25px; font-size: 21px; }
+      .welcome-note { margin-top: 10px; }
+    }
+    @media (max-height: 700px) and (max-width: 700px) {
+      .welcome-visual { width: min(170px, 48vw); }
+      .welcome-kicker { margin-bottom: 7px; padding: 5px 10px; }
+      .welcome-title { font-size: 33px; }
+      .welcome-lead { font-size: 14px; margin: 6px auto 8px; }
+      .welcome-point { padding: 6px 9px; font-size: 12px; }
+      .welcome-points { margin-bottom: 10px; }
+      .welcome-note { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #welcome-start, .welcome-visual, .floating-ball { animation: none; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- アプリ紹介ページ -->
+<section id="welcome-screen" aria-labelledby="welcome-title">
+  <span class="floating-ball ball-a" aria-hidden="true">⚾</span>
+  <span class="floating-ball ball-b" aria-hidden="true">⚾</span>
+  <div class="welcome-shell">
+    <div class="welcome-copy">
+      <div class="welcome-kicker">⚾ あそんで学べる 野球トレーニング</div>
+      <h1 class="welcome-title" id="welcome-title">
+        めざせ！<br><span class="yellow">やきゅう名人</span>
+      </h1>
+      <p class="welcome-lead">
+        選手をゆびで動かして、ナイスプレー！<br>
+        たのしく考えて、野球がどんどん上手くなるよ。
+      </p>
+      <div class="welcome-points" aria-label="ゲームの特徴">
+        <span class="welcome-point">☝️ かんたん操作</span>
+        <span class="welcome-point">💡 動きがわかる</span>
+        <span class="welcome-point">⭐ ポイントGET</span>
+      </div>
+      <button id="welcome-start" onclick="enterGame()">ゲームをはじめる！ ▶</button>
+      <div class="welcome-note">ひとりでも大丈夫。やさしく教えるよ！</div>
+    </div>
+
+    <div class="welcome-visual" aria-hidden="true">
+      <div class="hero-badge">キミも<br>できる！</div>
+      <svg viewBox="0 0 400 420" role="img">
+        <defs>
+          <linearGradient id="hero-shirt" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#ffffff"/>
+            <stop offset="1" stop-color="#dcecff"/>
+          </linearGradient>
+          <linearGradient id="hero-cap" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#ff5b50"/>
+            <stop offset="1" stop-color="#cf211f"/>
+          </linearGradient>
+        </defs>
+
+        <!-- グラウンド -->
+        <ellipse cx="202" cy="380" rx="164" ry="27" fill="rgba(0,55,32,0.28)"/>
+        <path d="M58 365 L201 246 L342 365 Z" fill="#d5aa70" stroke="#fff" stroke-width="5"/>
+        <path d="M193 349 L208 349 L216 362 L201 374 L186 362 Z" fill="#fff"/>
+        <path d="M72 363 L88 348 L104 363 L88 379 Z" fill="#fff"/>
+        <path d="M298 363 L314 348 L330 363 L314 379 Z" fill="#fff"/>
+
+        <!-- 元気な効果線 -->
+        <path d="M62 151 L31 138 M75 112 L51 87 M326 145 L361 128 M317 103 L336 72"
+              fill="none" stroke="#ffe15a" stroke-width="8" stroke-linecap="round"/>
+        <text x="43" y="224" font-size="31">⭐</text>
+        <text x="319" y="224" font-size="25">✨</text>
+
+        <!-- からだ：頭を大きく、手足を短くしたゲーム風デフォルメ -->
+        <path d="M153 246 Q199 223 248 246 L258 329 Q205 352 143 328 Z"
+              fill="url(#hero-shirt)" stroke="#183d61" stroke-width="7" stroke-linejoin="round"/>
+        <path d="M155 249 L179 239 L200 265 L220 239 L247 249"
+              fill="none" stroke="#ef4038" stroke-width="9" stroke-linejoin="round"/>
+        <path d="M199 263 L199 333" stroke="#b9d2e8" stroke-width="4"/>
+        <circle cx="188" cy="285" r="3.5" fill="#183d61"/>
+        <circle cx="188" cy="307" r="3.5" fill="#183d61"/>
+        <text x="222" y="316" text-anchor="middle" fill="#167ac0"
+              font-size="35" font-weight="900" stroke="#fff" stroke-width="2" paint-order="stroke">1</text>
+
+        <!-- 足とスパイク -->
+        <path d="M169 326 Q158 345 157 363" fill="none" stroke="#f7fbff" stroke-width="28" stroke-linecap="round"/>
+        <path d="M230 326 Q244 345 246 362" fill="none" stroke="#f7fbff" stroke-width="28" stroke-linecap="round"/>
+        <path d="M144 363 Q158 350 180 363 L176 377 L140 377 Z"
+              fill="#ef4038" stroke="#183d61" stroke-width="6" stroke-linejoin="round"/>
+        <path d="M225 363 Q247 350 262 365 L260 378 L226 378 Z"
+              fill="#ef4038" stroke="#183d61" stroke-width="6" stroke-linejoin="round"/>
+
+        <!-- うで：守備のかまえ -->
+        <path d="M151 259 Q118 267 102 298" fill="none" stroke="#183d61" stroke-width="31" stroke-linecap="round"/>
+        <path d="M151 259 Q118 267 102 298" fill="none" stroke="#ffd4a6" stroke-width="21" stroke-linecap="round"/>
+        <circle cx="102" cy="298" r="15" fill="#ffd4a6" stroke="#183d61" stroke-width="6"/>
+        <path d="M246 259 Q275 267 289 287" fill="none" stroke="#183d61" stroke-width="31" stroke-linecap="round"/>
+        <path d="M246 259 Q275 267 289 287" fill="none" stroke="#ffd4a6" stroke-width="21" stroke-linecap="round"/>
+
+        <!-- 大きなグローブ -->
+        <path d="M278 282
+                 Q269 256 284 245
+                 Q295 238 302 253
+                 Q304 231 318 233
+                 Q331 235 326 254
+                 Q338 240 349 250
+                 Q358 262 339 274
+                 Q357 276 355 291
+                 Q352 307 329 302
+                 Q319 319 298 308
+                 Q284 302 278 282 Z"
+              fill="#9a572f" stroke="#4d2c20" stroke-width="7" stroke-linejoin="round"/>
+        <path d="M296 270 Q317 274 329 294 M304 256 Q316 264 321 276"
+              fill="none" stroke="#e0a36c" stroke-width="5" stroke-linecap="round"/>
+
+        <!-- 大きな丸顔 -->
+        <circle cx="201" cy="163" r="91" fill="#183d61"/>
+        <circle cx="201" cy="163" r="82" fill="#ffd4a6"/>
+        <path d="M132 148 Q135 96 176 78 Q215 60 259 91 Q273 103 277 133
+                 Q244 113 211 117 Q174 120 132 148 Z"
+              fill="#5a321f"/>
+
+        <!-- 大きな帽子 -->
+        <path d="M116 129 Q117 49 202 43 Q277 46 286 121
+                 Q235 97 177 108 Q144 114 116 129 Z"
+              fill="url(#hero-cap)" stroke="#183d61" stroke-width="8" stroke-linejoin="round"/>
+        <path d="M184 48 Q230 38 262 73 Q230 68 202 79 Z" fill="#fff" opacity="0.95"/>
+        <path d="M121 122 Q190 88 286 119 Q275 143 252 145 Q181 120 118 145 Z"
+              fill="#c91f1e" stroke="#183d61" stroke-width="7" stroke-linejoin="round"/>
+        <circle cx="202" cy="78" r="26" fill="#fff" stroke="#183d61" stroke-width="5"/>
+        <text x="202" y="91" text-anchor="middle" fill="#ef4038"
+              font-size="35" font-weight="900">Y</text>
+
+        <!-- 表情 -->
+        <ellipse cx="169" cy="165" rx="15" ry="22" fill="#fff" stroke="#183d61" stroke-width="6"/>
+        <ellipse cx="232" cy="165" rx="15" ry="22" fill="#fff" stroke="#183d61" stroke-width="6"/>
+        <ellipse cx="173" cy="170" rx="7" ry="11" fill="#183d61"/>
+        <ellipse cx="228" cy="170" rx="7" ry="11" fill="#183d61"/>
+        <circle cx="176" cy="166" r="2.8" fill="#fff"/>
+        <circle cx="231" cy="166" r="2.8" fill="#fff"/>
+        <path d="M168 208 Q201 233 236 205 Q230 239 201 242 Q174 238 168 208 Z"
+              fill="#7c2c2c" stroke="#183d61" stroke-width="6" stroke-linejoin="round"/>
+        <path d="M181 222 Q201 232 222 220 Q214 235 201 236 Q189 235 181 222 Z" fill="#ff7f78"/>
+        <path d="M147 193 L133 198 M254 193 L268 198"
+              stroke="#ed8c79" stroke-width="5" stroke-linecap="round"/>
+
+        <!-- 飛んでくるボール -->
+        <path d="M335 82 Q315 98 298 116" fill="none" stroke="#fff" stroke-width="5"
+              stroke-dasharray="8 10" stroke-linecap="round" opacity="0.8"/>
+        <circle cx="347" cy="72" r="22" fill="#fff" stroke="#d9e5eb" stroke-width="3"/>
+        <path d="M335 56 Q347 72 335 88 M359 56 Q347 72 359 88"
+              fill="none" stroke="#e74c3c" stroke-width="3"/>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<!-- スタート画面（外野編 / 内野編をえらぶ） -->
+<div id="start-screen">
+  <h1>⚾ やきゅうレベルアップ</h1>
+  <div class="sub">どれをれんしゅうする？</div>
+  <button class="chapter-btn" id="btn-outfield" onclick="chooseChapter('outfield')">
+    外野編
+    <span class="cb-sub">外野のカバーリング（5もん）</span>
+  </button>
+  <button class="chapter-btn" id="btn-infield" onclick="chooseChapter('infield')">
+    内野編
+    <span class="cb-sub">ベースカバー・中継（8もん）</span>
+  </button>
+  <button class="chapter-btn" id="btn-pitcher" onclick="chooseChapter('pitcher')">
+    ピッチャー編
+    <span class="cb-sub">ベースカバー・バックアップ（5もん）</span>
+  </button>
+</div>
+
+<!-- セクションのおしらせ（中継パートのはじまり） -->
+<div id="section-intro">
+  <div class="badge">⚾➡️🧤</div>
+  <h2 id="intro-title"></h2>
+  <p id="intro-text"></p>
+  <button id="intro-ok" onclick="hideIntro()">OK！</button>
+</div>
+
+<!-- ヘッダー -->
+<div id="header">
+  <div id="q-num">もんだい 1 / 5</div>
+  <div class="header-right">
+    <div id="score">⭐ 0 ポイント</div>
+    <button id="sound-btn" onclick="toggleSound()" aria-label="おとオンオフ">🔊</button>
+  </div>
+</div>
+
+<!-- 問題文 -->
+<div id="q-text"></div>
+<div id="situation"></div>
+<div id="step-prompt"></div>
+<div id="tip"></div>
+
+<!-- フィールド -->
+<div id="svg-wrap">
+<svg id="field" viewBox="0 0 380 395" xmlns="http://www.w3.org/2000/svg">
+
+  <!-- 外野グリーン背景 -->
+  <rect width="380" height="395" fill="#2d5a1b"/>
+
+  <!-- ファウルゾーン（暗め） -->
+  <polygon points="190,368 10,215 10,0 0,0 0,395 380,395 380,0 370,0 370,215" fill="#1e3d10"/>
+
+  <!-- 外野フェンス弧 -->
+  <path d="M 28 222 Q 190 28 352 222" fill="none" stroke="#8B4513" stroke-width="5"/>
+
+  <!-- ファウルライン -->
+  <line x1="190" y1="368" x2="28" y2="218" stroke="white" stroke-width="2" opacity="0.5"/>
+  <line x1="190" y1="368" x2="352" y2="218" stroke="white" stroke-width="2" opacity="0.5"/>
+
+  <!-- 内野ダート（ひし形） -->
+  <polygon points="190,368 290,268 190,168 90,268" fill="#c8a96e"/>
+
+  <!-- 内野グラス -->
+  <circle cx="190" cy="268" r="80" fill="#3a7a22" opacity="0.45"/>
+
+  <!-- ピッチャーマウンド -->
+  <circle cx="190" cy="258" r="13" fill="#b8976a"/>
+
+  <!-- 外野エリア芝目（薄い縞） -->
+  <line x1="60"  y1="55"  x2="320" y2="55"  stroke="white" stroke-width="0.5" opacity="0.08"/>
+  <line x1="45"  y1="100" x2="335" y2="100" stroke="white" stroke-width="0.5" opacity="0.08"/>
+  <line x1="32"  y1="150" x2="348" y2="150" stroke="white" stroke-width="0.5" opacity="0.08"/>
+  <line x1="24"  y1="200" x2="356" y2="200" stroke="white" stroke-width="0.5" opacity="0.08"/>
+
+  <!-- ベース -->
+  <rect x="283" y="261" width="14" height="14" rx="2" fill="white" transform="rotate(45,290,268)"/><!-- 1塁 -->
+  <rect x="183" y="161" width="14" height="14" rx="2" fill="white" transform="rotate(45,190,168)"/><!-- 2塁 -->
+  <rect x="83"  y="261" width="14" height="14" rx="2" fill="white" transform="rotate(45,90,268)"/><!-- 3塁 -->
+  <!-- ホームプレート -->
+  <polygon points="190,360 182,368 182,376 198,376 198,368" fill="white"/>
+
+  <!-- ポジションは各キャラのユニフォームに表示します -->
+
+  <!-- ランナー表示（JS で opacity を切り替え） -->
+  <circle id="runner-1b" cx="290" cy="268" r="9" fill="#f39c12" stroke="white" stroke-width="1.5" opacity="0"/>
+  <circle id="runner-2b" cx="190" cy="168" r="9" fill="#f39c12" stroke="white" stroke-width="1.5" opacity="0"/>
+  <circle id="runner-3b" cx="90"  cy="268" r="9" fill="#f39c12" stroke="white" stroke-width="1.5" opacity="0"/>
+
+  <!-- 内野手キャラ（JSで描画・動かない） -->
+  <g id="infield-layer" pointer-events="none"></g>
+
+  <!-- 外野手キャラ（JSで描画・位置更新） -->
+  <g id="outfield-layer" pointer-events="none"></g>
+
+  <!-- ボール（打球位置・黄色☆） -->
+  <g id="ball-group" pointer-events="none">
+    <circle id="ball-circle" cx="0" cy="0" r="9" fill="#f1c40f" stroke="#e67e22" stroke-width="2" opacity="0"/>
+    <text id="ball-star" x="0" y="0" text-anchor="middle" dominant-baseline="middle" font-size="11" opacity="0">⚾</text>
+  </g>
+
+  <!-- 問題前のプレー動画（投球 → スイング → 打球） -->
+  <g id="scene-layer" opacity="0" pointer-events="none">
+    <g id="scene-batter" transform="translate(164,350)">
+      <ellipse cx="0" cy="16" rx="14" ry="4" fill="rgba(0,0,0,0.25)"/>
+      <rect x="-8" y="-7" width="16" height="24" rx="6" fill="#f4f7fb" stroke="#183d61" stroke-width="2"/>
+      <circle cx="0" cy="-18" r="13" fill="#ffd4a6" stroke="#183d61" stroke-width="2"/>
+      <path d="M-13 -20 A13 13 0 0 1 13 -20 Z" fill="#e74c3c"/>
+      <ellipse cx="0" cy="-20" rx="13" ry="3.5" fill="#b92f28"/>
+      <circle cx="-4" cy="-17" r="1.7" fill="#183d61"/>
+      <circle cx="4" cy="-17" r="1.7" fill="#183d61"/>
+      <path d="M-5 15 L-9 28 M5 15 L10 28" stroke="#f4f7fb" stroke-width="6" stroke-linecap="round"/>
+      <path id="scene-bat" d="M5 -2 L30 -34" stroke="#d6a15c" stroke-width="6"
+            stroke-linecap="round" style="transform-origin:5px -2px; transform:rotate(-28deg); transition:transform .22s ease-in"/>
+    </g>
+    <g id="scene-ball" style="transform:translate(190px,272px)">
+      <circle r="6.5" fill="#fff" stroke="#d6dce2" stroke-width="1.5"/>
+      <path d="M-4 -5 Q0 0 -4 5 M4 -5 Q0 0 4 5" fill="none" stroke="#e74c3c" stroke-width="1.2"/>
+    </g>
+    <g id="scene-impact" transform="translate(190,350)" opacity="0">
+      <path d="M0-25 L6-8 L22-16 L12-2 L28 5 L10 8 L17 24 L3 13 L-7 29 L-8 11 L-26 17 L-14 3 L-29-6 L-10-8 L-16-25 L-2-13 Z"
+            fill="#ffe24f" stroke="#f39c12" stroke-width="3"/>
+      <text x="0" y="6" text-anchor="middle" font-size="15" font-weight="900" fill="#b03a2e">カキーン!</text>
+    </g>
+  </g>
+
+  <!-- 正解ゾーン（緑の破線円・答え後に表示） -->
+  <circle id="answer-zone" cx="0" cy="0" r="60"
+          fill="rgba(46,204,113,0.12)" stroke="#2ecc71" stroke-width="3"
+          stroke-dasharray="10,5" opacity="0" pointer-events="none"/>
+
+  <!-- 正解矢印 -->
+  <line    id="arr-line" x1="0" y1="0" x2="0" y2="0"
+           stroke="#2ecc71" stroke-width="4" stroke-linecap="round" opacity="0" pointer-events="none"/>
+  <polygon id="arr-head" points="0,0"
+           fill="#2ecc71" opacity="0" pointer-events="none"/>
+
+  <!-- 動かす選手キャラ（最前面・JSで描画） -->
+  <g id="drag-layer"></g>
+
+</svg>
+<div id="play-call" aria-live="polite"></div>
+<button id="skip-play" onclick="finishOpeningScene()">スキップ ▶</button>
+</div>
+
+<!-- フィードバック -->
+<div id="feedback-area">
+  <div id="feedback"></div>
+  <div id="explanation"></div>
+</div>
+<button id="next-btn" onclick="proceed()">つぎへ →</button>
+<div id="hint">あかいまるをゆびでドラッグしよう！</div>
+
+<!-- 完了画面 -->
+<div id="finish-screen">
+  <h1>🎉 ゲームクリア！</h1>
+  <div id="final-score">⭐ 0 ポイント</div>
+  <p id="finish-msg">よくできました！<br>外野のカバーリングをおぼえたね！</p>
+  <button id="retry-btn" onclick="startGame()">もう一度あそぶ</button>
+  <button id="menu-btn" onclick="showStart()">メニューへもどる</button>
+</div>
+
+<script>
+// ============================================================
+// 効果音（Web Audio API・コードで生成 / 外部ファイルなし）
+// ============================================================
+let audioCtx = null;
+let soundOn  = true;
+
+function getCtx() {
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    audioCtx = new AC();
+  }
+  if (audioCtx.state === "suspended") audioCtx.resume();
+  return audioCtx;
+}
+
+// iOS/Safari は最初のユーザー操作のあとでないと音が出ない → 画面タップで起こす
+document.addEventListener("pointerdown", () => { getCtx(); }, true);
+
+// 音オン/オフ切りかえ（夜・電車用）
+function toggleSound() {
+  soundOn = !soundOn;
+  const btn = document.getElementById("sound-btn");
+  btn.textContent = soundOn ? "🔊" : "🔈";
+  btn.classList.toggle("off", !soundOn);
+  if (soundOn) playHit();          // オンにした合図にカキーン
+}
+
+// オシレーター1つ分の音を鳴らすヘルパー
+function beep(ctx, t0, { freq, freqTo, type = "sine", dur = 0.2, gain = 0.2, attack = 0.005 }) {
+  const osc = ctx.createOscillator();
+  const g   = ctx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, t0);
+  if (freqTo) osc.frequency.exponentialRampToValueAtTime(freqTo, t0 + dur);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(gain, t0 + attack);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  osc.connect(g).connect(ctx.destination);
+  osc.start(t0);
+  osc.stop(t0 + dur + 0.02);
+}
+
+// ノイズのひと吹き（バットの芯でとらえた「カッ」）
+function noiseBurst(ctx, t0, { dur = 0.05, gain = 0.25, hpFreq = 1500 }) {
+  const n = Math.max(1, Math.floor(ctx.sampleRate * dur));
+  const buf = ctx.createBuffer(1, n, ctx.sampleRate);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / n);
+  const src = ctx.createBufferSource();
+  src.buffer = buf;
+  const hp = ctx.createBiquadFilter();
+  hp.type = "highpass"; hp.frequency.value = hpFreq;
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(gain, t0);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  src.connect(hp).connect(g).connect(ctx.destination);
+  src.start(t0);
+  src.stop(t0 + dur + 0.02);
+}
+
+// 正解：金属バットの「カキーン！」（1秒以内）＋ ピンポン♪
+function playHit() {
+  if (!soundOn) return;
+  const ctx = getCtx(); if (!ctx) return;
+  const t = ctx.currentTime;
+  noiseBurst(ctx, t, { dur: 0.04, gain: 0.30, hpFreq: 2000 });          // 芯の「カッ」
+  beep(ctx, t,       { freq: 1800, freqTo: 2600, type: "triangle", dur: 0.5,  gain: 0.28 }); // キーンとのびる
+  beep(ctx, t,       { freq: 2700, freqTo: 3500, type: "sine",     dur: 0.45, gain: 0.16 }); // 金属のかがやき
+  beep(ctx, t + 0.08,{ freq: 1320, type: "sine", dur: 0.12, gain: 0.18 }); // ピン
+  beep(ctx, t + 0.20,{ freq: 1760, type: "sine", dur: 0.18, gain: 0.18 }); // ポン
+}
+
+// 不正解：やさしい「ポンッ」（責めない軽い音）
+function playMiss() {
+  if (!soundOn) return;
+  const ctx = getCtx(); if (!ctx) return;
+  const t = ctx.currentTime;
+  beep(ctx, t, { freq: 320, freqTo: 180, type: "sine", dur: 0.22, gain: 0.22 });
+}
+
+// 全クリア：ファンファーレ（ド・ミ・ソ・ド → ジャーン）
+function playFanfare() {
+  if (!soundOn) return;
+  const ctx = getCtx(); if (!ctx) return;
+  const t = ctx.currentTime;
+  [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+    beep(ctx, t + i * 0.14, { freq: f, type: "triangle", dur: 0.3, gain: 0.24 });
+  });
+  [1046.5, 1318.5].forEach(f => {
+    beep(ctx, t + 0.62, { freq: f, type: "triangle", dur: 0.6, gain: 0.2 });
+  });
+  noiseBurst(ctx, t + 0.62, { dur: 0.08, gain: 0.12, hpFreq: 3000 });
+}
+
+// ============================================================
+// 全ポジションの定位置（スタート座標）とラベル
+// ============================================================
+const HOME = {
+  LF:{ x:75,  y:158 }, CF:{ x:190, y:98  }, RF:{ x:305, y:158 },
+  P :{ x:190, y:272 }, "1B":{ x:282, y:226 }, "2B":{ x:224, y:202 },
+  SS:{ x:155, y:202 }, "3B":{ x:118, y:232 }, C :{ x:190, y:374 },
+};
+const LABEL = {
+  LF:"左", CF:"中", RF:"右",
+  P:"投", "1B":"一", "2B":"二", SS:"遊", "3B":"三", C:"捕",
+};
+
+// ============================================================
+// 問題データ（外野編 / 内野編）
+//   ベース座標：1塁(290,268) 2塁(190,168) 3塁(90,268) 本塁(190,368)
+// ============================================================
+const CHAPTERS = {
+
+  // ---------- 外野編（カバーリング 5問） ----------
+  outfield: {
+    title: "外野編",
+    clear: "外野のカバーリングをおぼえたね！",
+    questions: [
+      {
+        text:      "ライト前にヒット！\nセンターはどこへ走る？",
+        situation: "ランナーなし ／ ライト前ヒット",
+        tip:       "ボールがそれても拾えるように、ボールのうしろに回るよ！",
+        runners:   [],
+        playerKey: "CF",
+        ballPos:   { x: 305, y: 200 },
+        answerZone:{ x: 280, y: 130, r: 65 },
+        explanation:"センターはライト方向へ走って\nボールのカバーに入る！\nボールが逸れても拾えるよ！",
+      },
+      {
+        text:      "レフト前にヒット！\nセンターはどこへ走る？",
+        situation: "ランナーなし ／ レフト前ヒット",
+        tip:       "センターはどっちの外野もたすける、まん中の番人だよ！",
+        runners:   [],
+        playerKey: "CF",
+        ballPos:   { x: 75, y: 200 },
+        answerZone:{ x: 100, y: 130, r: 65 },
+        explanation:"センターはレフト方向へ走って\nボールのカバーに入る！\nどっちの外野にもすぐ動けるのがセンターの仕事！",
+      },
+      {
+        text:      "センター前にヒット！\nライトはどこへ走る？",
+        situation: "ランナー1塁 ／ センター前ヒット",
+        tip:       "うしろにもう一人いれば、ボールを後ろにそらさないね！",
+        runners:   ["1b"],
+        playerKey: "RF",
+        ballPos:   { x: 190, y: 135 },
+        answerZone:{ x: 232, y: 108, r: 65 },
+        explanation:"ライトはセンター方向（左）へ走って\nボールのカバーに入る！\nランナーが2塁・3塁へ進まないようにしよう！",
+      },
+      {
+        text:      "センター前にヒット！\nレフトはどこへ走る？",
+        situation: "ランナー1塁 ／ センター前ヒット",
+        tip:       "ライトとレフト、両方でセンターをたすけるよ！",
+        runners:   ["1b"],
+        playerKey: "LF",
+        ballPos:   { x: 190, y: 135 },
+        answerZone:{ x: 148, y: 108, r: 65 },
+        explanation:"レフトはセンター方向（右）へ走って\nボールのカバーに入る！\nライトとレフトの両方がセンターをカバーするよ！",
+      },
+      {
+        text:      "ライト線の大きなあたり！\nセンターはどこへ走る？",
+        situation: "ランナー2塁 ／ ライト線への長打",
+        tip:       "長打のときは遠くまで全力ダッシュ！リレーでつなぐよ！",
+        runners:   ["2b"],
+        playerKey: "CF",
+        ballPos:   { x: 348, y: 192 },
+        answerZone:{ x: 322, y: 158, r: 65 },
+        explanation:"センターはライト線の深いところまで走って\nバックアップ！\nランナーをホームに帰さないようにしよう！",
+      },
+    ],
+  },
+
+  // ---------- 内野編（ベースカバー 5問） ----------
+  infield: {
+    title: "内野編",
+    clear: "内野のベースカバーをおぼえたね！",
+    questions: [
+      {
+        text:      "ショートゴロ！ゲッツーをねらえ！\nセカンドはどこへ動く？",
+        situation: "ランナー1塁 ／ ショートゴロ（ダブルプレー）",
+        tip:       "ゲッツーは二塁→一塁。だれかが二塁ベースに入らないとね！",
+        runners:   ["1b"],
+        playerKey: "2B",
+        ballPos:   { x: 150, y: 222 },
+        answerZone:{ x: 190, y: 168, r: 36 },
+        explanation:"セカンドが二塁ベースに入って\nショートからの送球を受ける！\nふんでから一塁へ投げてダブルプレー！",
+      },
+      {
+        text:      "セカンドゴロ！ゲッツーをねらえ！\nショートはどこへ動く？",
+        situation: "ランナー1塁 ／ セカンドゴロ（ダブルプレー）",
+        tip:       "セカンドが捕ったら、二塁ベースはショートが入る番だ！",
+        runners:   ["1b"],
+        playerKey: "SS",
+        ballPos:   { x: 230, y: 222 },
+        answerZone:{ x: 190, y: 168, r: 36 },
+        explanation:"ショートが二塁ベースに入って\nセカンドからの送球を受ける！\nふんでから一塁へ投げてダブルプレー！",
+      },
+      {
+        text:      "サードゴロ！\nファーストはどこへ動く？",
+        situation: "ランナーなし ／ サードゴロ",
+        tip:       "アウトにするには、だれかが一塁ベースをふんで待つ！",
+        runners:   [],
+        playerKey: "1B",
+        ballPos:   { x: 120, y: 250 },
+        answerZone:{ x: 290, y: 268, r: 32 },
+        explanation:"ファーストは一塁ベースについて\nサードからの送球を受ける！\nベースをふんでアウト！",
+      },
+      {
+        text:      "ピッチャーゴロ！\nファーストはどこへ動く？",
+        situation: "ランナーなし ／ ピッチャーゴロ",
+        tip:       "ピッチャーが捕ったら、一塁はファーストがカバー！",
+        runners:   [],
+        playerKey: "1B",
+        ballPos:   { x: 190, y: 250 },
+        answerZone:{ x: 290, y: 268, r: 32 },
+        explanation:"ファーストは一塁ベースについて\nピッチャーからの送球を受ける！\nベースをふんでアウト！",
+      },
+      {
+        text:      "ショートゴロ！ランナーが三塁をねらう！\nサードはどこへ動く？",
+        situation: "ランナー2塁 ／ ショートゴロ",
+        tip:       "ランナーが三塁に来る！サードがベースをふんでタッチアウト！",
+        runners:   ["2b"],
+        playerKey: "3B",
+        ballPos:   { x: 150, y: 222 },
+        answerZone:{ x: 90, y: 268, r: 32 },
+        explanation:"サードは三塁ベースについて\nショートからの送球を受ける！\nすすんでくるランナーをアウトにしよう！",
+      },
+
+      // ===== ここから中継（カットマン）3問（2ステップ形式）=====
+      {
+        text:      "ライト前ヒット！ランナーが本塁をねらう！\n中継プレーをれんしゅうしよう！",
+        situation: "ランナー2塁 ／ ライト前ヒット（中継）",
+        tip:       "外野からのボールを一回受けて、おうち（本塁）につなぐ係だよ",
+        intro:     { title:"中継（カットマン）",
+                     text:"ここからは中継だよ！\n①ボールに近いほうがカットに入る\n②あいた塁を、べつの人がうめる\nの2ステップでれんしゅうしよう！" },
+        runners:   ["2b"],
+        ballPos:   { x: 300, y: 195 },
+        steps: [
+          { prompt:"ステップ1：中継に入るのはどっち？\nボールに近いほうをライトと本塁の線の上へ",
+            playerKey:"2B",
+            answerZone:{ x: 250, y: 273, r: 36 },
+            success:"ボールに近いほうがカットに入るよ！\nライトに近いセカンドが中継に入る！" },
+          { prompt:"ステップ2：空いた塁はだれが入る？\nセカンドがあけた二塁をうめよう",
+            playerKey:"SS",
+            answerZone:{ x: 190, y: 168, r: 36 },
+            success:"カットに行った人のあいた塁を、だれかがうめる！\nそうすると2つ先の塁（さらに先の進塁）をふせげるね" },
+        ],
+      },
+      {
+        text:      "レフト線への長打！ランナーが三塁をねらう！\n中継プレーをれんしゅうしよう！",
+        situation: "ランナー1塁 ／ レフト線への長打（中継）",
+        tip:       "ボールが遠いときは、だれかが間に立つと速くとどくね",
+        runners:   ["1b"],
+        ballPos:   { x: 55, y: 195 },
+        steps: [
+          { prompt:"ステップ1：中継に入るのはどっち？\nボールに近いほうをレフトと三塁の線の上へ",
+            playerKey:"SS",
+            answerZone:{ x: 71, y: 228, r: 36 },
+            success:"ボールに近いほうがカットに入るよ！\nレフトに近いショートが中継に入る！" },
+          { prompt:"ステップ2：空いた塁はだれが入る？\nショートがあけた二塁をうめよう",
+            playerKey:"2B",
+            answerZone:{ x: 190, y: 168, r: 36 },
+            success:"カットに行った人のあいた塁を、だれかがうめる！\nそうすると2つ先の塁（さらに先の進塁）をふせげるね" },
+        ],
+      },
+      {
+        text:      "センターオーバーの長打！\nバッターランナーが三塁をねらう！\n中継プレーをれんしゅうしよう！",
+        situation: "ランナーなし ／ センターオーバーの長打（中継）",
+        tip:       "中継の人は、外野と塁をまっすぐ結ぶ線の上に立とう",
+        runners:   [],
+        ballPos:   { x: 190, y: 50 },
+        steps: [
+          { prompt:"ステップ1：中継に入るのはどっち？\nボールに近いほうをセンターと三塁の線の上へ",
+            playerKey:"SS",
+            answerZone:{ x: 145, y: 150, r: 36 },
+            success:"ボールに近いほうがカットに入るよ！\nセンターに近いショートが中継に入る！" },
+          { prompt:"ステップ2：空いた塁はだれが入る？\nショートがあけた二塁をうめよう",
+            playerKey:"2B",
+            answerZone:{ x: 190, y: 168, r: 36 },
+            success:"カットに行った人のあいた塁を、だれかがうめる！\nそうすると2つ先の塁（さらに先の進塁）をふせげるね" },
+        ],
+      },
+    ],
+  },
+
+  // ---------- ピッチャー編（ベースカバー・バックアップ 5問） ----------
+  //   動かす選手はまいかいピッチャー（P）
+  pitcher: {
+    title: "ピッチャー編",
+    clear: "ピッチャーのベースカバーとバックアップをおぼえたね！",
+    questions: [
+      {
+        text:      "ファーストゴロ！\nピッチャーはどこへ走る？",
+        situation: "ランナーなし ／ ファーストゴロ",
+        tip:       "ファーストゴロは、ピッチャーが一塁にダッシュ！送球を受けるよ",
+        runners:   [],
+        playerKey: "P",
+        ballPos:   { x: 265, y: 250 },
+        answerZone:{ x: 290, y: 268, r: 36 },
+        explanation:"ピッチャーは一塁ベースにダッシュ！\nファーストがとったボールを受けて\nバッターランナーをアウトにする！",
+      },
+      {
+        text:      "右中間への長打！\nバッターが三塁をねらう！\nピッチャーはどこへ動く？",
+        situation: "ランナーなし ／ 右中間への長打",
+        tip:       "ボールにさわらなくても、送球がそれた時のために後ろを守るんだ（バックアップ）",
+        runners:   [],
+        playerKey: "P",
+        ballPos:   { x: 255, y: 85 },
+        answerZone:{ x: 60,  y: 300, r: 36 },
+        explanation:"ピッチャーは三塁のうしろへ！\n三塁への送球がそれても止められる\n場所を守るよ（バックアップ）！",
+      },
+      {
+        text:      "左中間への長打！\nランナーが本塁をねらう！\nピッチャーはどこへ動く？",
+        situation: "ランナー1塁 ／ 左中間への長打",
+        tip:       "おうち（本塁）の後ろを守って、ボールを後ろにそらさない！（バックアップ）",
+        runners:   ["1b"],
+        playerKey: "P",
+        ballPos:   { x: 130, y: 85 },
+        answerZone:{ x: 190, y: 390, r: 30 },
+        explanation:"ピッチャーは本塁のうしろへ！\n本塁への送球がそれても止められる\n場所を守るよ（バックアップ）！",
+      },
+      {
+        text:      "ワイルドピッチ！\nボールが後ろにそれた！\nピッチャーはどこへ動く？",
+        situation: "ランナー3塁 ／ ワイルドピッチ",
+        tip:       "キャッチャーがボールを追う間、ピッチャーがおうちに入って守る！（ベースカバー）",
+        runners:   ["3b"],
+        playerKey: "P",
+        ballPos:   { x: 232, y: 388 },
+        answerZone:{ x: 190, y: 366, r: 32 },
+        explanation:"ピッチャーは本塁ベースカバー！\nキャッチャーがボールを追いかける間に\nおうち（本塁）に入ってランナーをアウト！",
+      },
+      {
+        text:      "パスボール！\nキャッチャーが後ろにそらした！\nピッチャーはどこへ動く？",
+        situation: "ランナー3塁 ／ パスボール",
+        tip:       "ワイルドピッチと同じ！ピッチャーがおうちに入ってアウトをねらう（ベースカバー）",
+        runners:   ["3b"],
+        playerKey: "P",
+        ballPos:   { x: 148, y: 388 },
+        answerZone:{ x: 190, y: 366, r: 32 },
+        explanation:"ワイルドピッチと同じうごき！\nピッチャーが本塁ベースカバーに入って\nおうちを守ってアウトをねらう！",
+      },
+    ],
+  },
+};
+
+// ============================================================
+// ゲーム状態
+// ============================================================
+let currentQ = 0, score = 0;
+let answered = false, dragging = false, dragMoved = false;
+let dragX = 0, dragY = 0;
+let currentChapter = "outfield";   // いまえらんでいる編
+let QUESTIONS = [];                 // いまの編の5問（chooseChapterで設定）
+let stepIndex = 0;                 // 中継問題のいまのステップ（0 or 1）
+let activePlayerKey = null;        // いま動かす選手のポジション
+let activeZone = null;             // いまの正解ゾーン
+let scenePlaying = false;          // 投球・打球アニメーション中
+let sceneTimers = [];              // アニメーション用タイマー
+
+const svg = document.getElementById("field");
+const SVGNS = "http://www.w3.org/2000/svg";
+
+// SVG要素をつくる小さなヘルパー
+function el(name, attrs, text) {
+  const e = document.createElementNS(SVGNS, name);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text != null) e.textContent = text;
+  return e;
+}
+
+// ============================================================
+// SD（ちびキャラ）野球選手をコードで描く
+//   opts: cap, capDark, jersey, label, scale, active
+//   原点(0,0)を足もと中心にして描くので translate で配置できる
+// ============================================================
+function buildCharacter(opts) {
+  const skin = "#ffd9b3";
+  const g = el("g", {});                                  // 配置用（外側）
+  const c = el("g", { transform: `scale(${opts.scale || 1})` }); // 絵の本体
+
+  // 動かす選手だけ：足もとの光るリング
+  if (opts.active) {
+    const halo = el("ellipse", { cx:0, cy:14, rx:14, ry:4, fill:"#ffe066", opacity:0.55 });
+    halo.appendChild(el("animate", { attributeName:"rx", values:"12;15;12", dur:"1.1s", repeatCount:"indefinite" }));
+    halo.appendChild(el("animate", { attributeName:"opacity", values:"0.6;0.25;0.6", dur:"1.1s", repeatCount:"indefinite" }));
+    c.appendChild(halo);
+  }
+
+  // 足・くつ
+  c.appendChild(el("rect", { x:-5,  y:9, width:4.5, height:8, rx:2.2, fill:"#3a4a5a" }));
+  c.appendChild(el("rect", { x:0.5, y:9, width:4.5, height:8, rx:2.2, fill:"#3a4a5a" }));
+  c.appendChild(el("ellipse", { cx:-2.7, cy:17, rx:3.6, ry:2, fill:"#2c3e50" }));
+  c.appendChild(el("ellipse", { cx:2.7,  cy:17, rx:3.6, ry:2, fill:"#2c3e50" }));
+  // うで・手
+  c.appendChild(el("rect", { x:-11.5, y:0, width:4.5, height:10, rx:2.2, fill:opts.jersey }));
+  c.appendChild(el("rect", { x:7,     y:0, width:4.5, height:10, rx:2.2, fill:opts.jersey }));
+  c.appendChild(el("circle", { cx:-9.3, cy:10.5, r:2.3, fill:skin }));
+  c.appendChild(el("circle", { cx:9.3,  cy:10.5, r:2.3, fill:skin }));
+  // からだ（ユニフォーム）
+  c.appendChild(el("rect", { x:-8, y:-1, width:16, height:13, rx:5, fill:opts.jersey }));
+  if (opts.label != null) {
+    const t = el("text", { x:0, y:6.5, "text-anchor":"middle", "dominant-baseline":"middle",
+                           fill:"#fff", "font-size":7, "font-weight":"bold" }, opts.label);
+    c.appendChild(t);
+    g.__label = t;   // ラベルだけ後で書き換えられるよう保持
+  }
+  // あたま
+  c.appendChild(el("circle", { cx:0, cy:-10, r:11, fill:skin }));
+  // ぼうし（ドーム）
+  c.appendChild(el("path", { d:"M -11 -11 A 11 11 0 0 1 11 -11 Z", fill:opts.cap }));
+  // ぼうしのつば
+  c.appendChild(el("ellipse", { cx:0, cy:-11, rx:11, ry:3.2, fill:opts.capDark }));
+  // てっぺんのボタン
+  c.appendChild(el("circle", { cx:0, cy:-20.3, r:1.4, fill:opts.capDark }));
+  // ほっぺ
+  c.appendChild(el("circle", { cx:-6.6, cy:-6, r:2, fill:"#ff9a9a", opacity:0.55 }));
+  c.appendChild(el("circle", { cx:6.6,  cy:-6, r:2, fill:"#ff9a9a", opacity:0.55 }));
+  // め（白いハイライト付き）
+  c.appendChild(el("circle", { cx:-3.6, cy:-8, r:1.8, fill:"#2c3e50" }));
+  c.appendChild(el("circle", { cx:3.6,  cy:-8, r:1.8, fill:"#2c3e50" }));
+  c.appendChild(el("circle", { cx:-3,   cy:-8.6, r:0.6, fill:"#fff" }));
+  c.appendChild(el("circle", { cx:4.2,  cy:-8.6, r:0.6, fill:"#fff" }));
+  // くち（にっこり）
+  c.appendChild(el("path", { d:"M -3 -4 Q 0 -1.2 3 -4", stroke:"#2c3e50", "stroke-width":1.3, fill:"none", "stroke-linecap":"round" }));
+
+  // 動かす選手だけ：頭の上でぴょこぴょこする星マーク
+  if (opts.active) {
+    const star = el("text", { x:0, y:-25, "text-anchor":"middle", "font-size":12 }, "⭐");
+    star.appendChild(el("animateTransform", { attributeName:"transform", type:"translate",
+                        values:"0 0; 0 -3; 0 0", dur:"0.9s", repeatCount:"indefinite" }));
+    c.appendChild(star);
+  }
+
+  g.appendChild(c);
+  return g;
+}
+
+// チームカラー
+const COLORS = {
+  blue:   { cap:"#2e6fb0", capDark:"#1b4f86", jersey:"#3a86d4" },
+  gray:   { cap:"#7a8896", capDark:"#5d6d7e", jersey:"#94a1ae" },
+  active: { cap:"#e74c3c", capDark:"#b03a2e", jersey:"#ec6657" },
+};
+
+// 9人ぜんぶのキャラを生成してキーで保持
+//   外野は青で少し大きめ、内野はグレーで少し小さめ
+const FIELDERS = {
+  LF:{ color:"blue", scale:1   }, CF:{ color:"blue", scale:1   }, RF:{ color:"blue", scale:1   },
+  P :{ color:"gray", scale:0.8 }, "1B":{ color:"gray", scale:0.8 }, "2B":{ color:"gray", scale:0.8 },
+  SS:{ color:"gray", scale:0.8 }, "3B":{ color:"gray", scale:0.8 }, C :{ color:"gray", scale:0.8 },
+};
+const chars = {};
+for (const key in FIELDERS) {
+  const f = FIELDERS[key];
+  const ch = buildCharacter({ ...COLORS[f.color], label:LABEL[key], scale:f.scale });
+  ch.setAttribute("transform", `translate(${HOME[key].x},${HOME[key].y})`);
+  const layer = (f.color === "blue") ? "outfield-layer" : "infield-layer";
+  document.getElementById(layer).appendChild(ch);
+  chars[key] = ch;
+}
+
+// 動かす選手キャラ（最前面）
+const dragChar = buildCharacter({ ...COLORS.active, label:"", scale:1.05, active:true });
+document.getElementById("drag-layer").appendChild(dragChar);
+
+// SVG座標変換
+function toSVG(cx, cy) {
+  const r = svg.getBoundingClientRect();
+  return {
+    x: (cx - r.left) * (380 / r.width),
+    y: (cy - r.top)  * (395 / r.height),
+  };
+}
+
+// ============================================================
+// 問題セットアップ
+// ============================================================
+function setQuestionVisibility(visible) {
+  const value = visible ? "visible" : "hidden";
+  ["q-text", "situation", "tip", "step-prompt"].forEach(id => {
+    document.getElementById(id).style.visibility = value;
+  });
+}
+
+function sceneLater(fn, ms) {
+  sceneTimers.push(setTimeout(fn, ms));
+}
+
+// 投球 → スイング → 問題の打球位置まで飛ぶ、短いプレー演出
+function startOpeningScene(q) {
+  sceneTimers.forEach(clearTimeout);
+  sceneTimers = [];
+  scenePlaying = true;
+  answered = true; // 演出中は選手を動かせない
+
+  const layer = document.getElementById("scene-layer");
+  const ball = document.getElementById("scene-ball");
+  const bat = document.getElementById("scene-bat");
+  const impact = document.getElementById("scene-impact");
+  const call = document.getElementById("play-call");
+  const skip = document.getElementById("skip-play");
+
+  setQuestionVisibility(false);
+  document.getElementById("drag-layer").setAttribute("opacity", "0");
+  document.getElementById("ball-group").setAttribute("opacity", "0");
+  layer.setAttribute("opacity", "1");
+  impact.setAttribute("opacity", "0");
+  bat.style.transition = "none";
+  bat.style.transform = "rotate(-28deg)";
+  ball.style.transition = "none";
+  ball.style.transform = "translate(190px,272px)";
+  call.textContent = "ピッチャー、投げた！";
+  call.classList.add("show");
+  skip.style.display = "block";
+
+  // 動きを減らす端末設定では演出を飛ばす
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    finishOpeningScene();
+    return;
+  }
+
+  sceneLater(() => {
+    ball.style.transition = "transform .55s cubic-bezier(.4,0,.8,1)";
+    ball.style.transform = "translate(190px,350px)";
+  }, 220);
+
+  sceneLater(() => {
+    call.textContent = "カキーン！ うった！";
+    bat.style.transition = "transform .2s ease-out";
+    bat.style.transform = "rotate(82deg)";
+    impact.setAttribute("opacity", "1");
+    playHit();
+    ball.style.transition = "transform .85s cubic-bezier(.12,.72,.25,1)";
+    ball.style.transform = `translate(${q.ballPos.x}px,${q.ballPos.y}px)`;
+  }, 780);
+
+  sceneLater(() => {
+    call.textContent = "さあ、どう動く？";
+    impact.setAttribute("opacity", "0");
+  }, 1480);
+
+  sceneLater(finishOpeningScene, 1950);
+}
+
+function finishOpeningScene() {
+  sceneTimers.forEach(clearTimeout);
+  sceneTimers = [];
+  if (!scenePlaying) return;
+
+  scenePlaying = false;
+  answered = false;
+  document.getElementById("scene-layer").setAttribute("opacity", "0");
+  document.getElementById("drag-layer").setAttribute("opacity", "1");
+  document.getElementById("ball-group").setAttribute("opacity", "1");
+  document.getElementById("play-call").classList.remove("show");
+  document.getElementById("skip-play").style.display = "none";
+  setQuestionVisibility(true);
+}
+
+function setupQuestion(idx) {
+  answered = false;
+  const q = QUESTIONS[idx];
+
+  // テキスト更新
+  document.getElementById("q-num").textContent      = `${CHAPTERS[currentChapter].title}  ${idx+1} / ${QUESTIONS.length}`;
+  document.getElementById("q-text").innerHTML       = q.text.replace(/\n/g,"<br>");
+  document.getElementById("situation").textContent  = q.situation;
+  document.getElementById("tip").textContent        = "💡 " + (q.tip || "");
+  document.getElementById("feedback").textContent   = "";
+  document.getElementById("explanation").textContent= "";
+  document.getElementById("next-btn").style.display = "none";
+  document.getElementById("hint").textContent       = "あかいせんしゅをゆびでドラッグしよう！";
+  document.getElementById("hint").style.color       = "#5dade2";
+
+  // 全員を定位置へ（くっきり表示）
+  for (const key in chars) positionFielder(key, 1);
+
+  // ランナー表示
+  document.getElementById("runner-1b").style.opacity = q.runners.includes("1b") ? "1" : "0";
+  document.getElementById("runner-2b").style.opacity = q.runners.includes("2b") ? "1" : "0";
+  document.getElementById("runner-3b").style.opacity = q.runners.includes("3b") ? "1" : "0";
+
+  // 打球位置
+  const bc = document.getElementById("ball-circle");
+  const bs = document.getElementById("ball-star");
+  bc.setAttribute("cx", q.ballPos.x); bc.setAttribute("cy", q.ballPos.y);
+  bs.setAttribute("x",  q.ballPos.x); bs.setAttribute("y",  q.ballPos.y);
+  bc.setAttribute("opacity","1");      bs.setAttribute("opacity","1");
+
+  // 正解ゾーン・矢印を隠す
+  hide("answer-zone"); hide("arr-line"); hide("arr-head");
+
+  // セクションのおしらせ（中継パートのはじまりなど）
+  const si = document.getElementById("section-intro");
+  if (q.intro) {
+    document.getElementById("intro-title").textContent = q.intro.title;
+    document.getElementById("intro-text").innerHTML    = q.intro.text.replace(/\n/g,"<br>");
+    si.style.display = "flex";
+  } else {
+    si.style.display = "none";
+  }
+
+  // 中継問題は2ステップ、それ以外は1人
+  if (q.steps) {
+    setupStep(q, 0);
+  } else {
+    document.getElementById("step-prompt").style.display = "none";
+    activePlayerKey = q.playerKey;
+    activeZone      = q.answerZone;
+    positionFielder(q.playerKey, 0.25);   // スタート位置をうっすら
+    dragX = HOME[q.playerKey].x;
+    dragY = HOME[q.playerKey].y;
+    moveDragPlayer(dragX, dragY, LABEL[q.playerKey]);
+  }
+
+  // セクション説明がある問題は、OKを押したあとにプレーを再生
+  setQuestionVisibility(false);
+  if (!q.intro) startOpeningScene(q);
+}
+
+// 中継問題の1ステップ分をセットアップ（全員のリセットはしない）
+function setupStep(q, si) {
+  answered  = false;
+  stepIndex = si;
+  const step = q.steps[si];
+  activePlayerKey = step.playerKey;
+  activeZone      = step.answerZone;
+
+  document.getElementById("feedback").textContent    = "";
+  document.getElementById("explanation").textContent = "";
+  document.getElementById("next-btn").style.display  = "none";
+  document.getElementById("hint").textContent        = "あかいせんしゅをゆびでドラッグしよう！";
+  document.getElementById("hint").style.color        = "#5dade2";
+
+  const sp = document.getElementById("step-prompt");
+  sp.innerHTML = step.prompt.replace(/\n/g,"<br>");
+  sp.style.display = "block";
+
+  // いま動かす選手のスタート位置をうっすら
+  positionFielder(activePlayerKey, 0.25);
+
+  // ドラッグ選手を初期位置へ
+  dragX = HOME[activePlayerKey].x;
+  dragY = HOME[activePlayerKey].y;
+  moveDragPlayer(dragX, dragY, LABEL[activePlayerKey]);
+
+  // ゾーン・矢印を隠す
+  hide("answer-zone"); hide("arr-line"); hide("arr-head");
+}
+
+function hideIntro() {
+  document.getElementById("section-intro").style.display = "none";
+  startOpeningScene(QUESTIONS[currentQ]);
+}
+
+function positionFielder(key, opacity) {
+  const ch = chars[key];
+  ch.setAttribute("transform", `translate(${HOME[key].x},${HOME[key].y})`);
+  ch.setAttribute("opacity", opacity);
+}
+
+function moveDragPlayer(x, y, label) {
+  dragChar.setAttribute("transform", `translate(${x},${y})`);
+  if (label != null && dragChar.__label) dragChar.__label.textContent = label;
+}
+
+function hide(id) { document.getElementById(id).setAttribute("opacity","0"); }
+
+// ============================================================
+// タッチ / ポインターイベント
+// ============================================================
+let pStartX = 0, pStartY = 0;
+
+svg.addEventListener("pointerdown", e => {
+  if (answered) return;
+  const p = toSVG(e.clientX, e.clientY);
+  const dx = p.x - dragX, dy = p.y - dragY;
+  if (Math.sqrt(dx*dx + dy*dy) <= 32) {
+    dragging = true; dragMoved = false;
+    pStartX = p.x; pStartY = p.y;
+    svg.setPointerCapture(e.pointerId);
+    e.preventDefault();
+  }
+});
+
+svg.addEventListener("pointermove", e => {
+  if (!dragging || answered) return;
+  const p = toSVG(e.clientX, e.clientY);
+  if (Math.abs(p.x - pStartX) + Math.abs(p.y - pStartY) > 6) dragMoved = true;
+  dragX = p.x; dragY = p.y;
+  moveDragPlayer(dragX, dragY, LABEL[activePlayerKey]);
+  e.preventDefault();
+});
+
+svg.addEventListener("pointerup", e => {
+  if (!dragging) return;
+  dragging = false;
+  if (dragMoved && !answered) checkAnswer();
+});
+
+svg.addEventListener("pointercancel", () => { dragging = false; });
+
+// ============================================================
+// 正解判定
+// ============================================================
+function checkAnswer() {
+  answered = true;
+  const q   = QUESTIONS[currentQ];
+  const z   = activeZone;
+  const dx  = dragX - z.x, dy = dragY - z.y;
+  const hit = Math.sqrt(dx*dx + dy*dy) <= z.r;
+
+  // 正解ゾーン表示
+  const az = document.getElementById("answer-zone");
+  az.setAttribute("cx", z.x); az.setAttribute("cy", z.y); az.setAttribute("r", z.r);
+  az.setAttribute("opacity","1");
+
+  // 矢印（スタート → 正解中心）
+  showArrow(HOME[activePlayerKey], { x: z.x, y: z.y });
+
+  if (q.steps) handleRelayResult(q, hit, z, az);
+  else         handleSingleResult(q, hit, z, az);
+
+  document.getElementById("next-btn").style.display = "block";
+  document.getElementById("hint").textContent = "";
+}
+
+// ふつうの1人問題（100点）
+function handleSingleResult(q, hit, z, az) {
+  const fb   = document.getElementById("feedback");
+  const expl = document.getElementById("explanation");
+
+  if (hit) {
+    score += 100;
+    document.getElementById("score").textContent = `⭐ ${score} ポイント`;
+    fb.textContent = "🎉 せいかい！ +100ポイント";
+    fb.style.color = "#2ecc71";
+    az.setAttribute("stroke","#2ecc71");
+    playHit();
+  } else {
+    fb.textContent = "💦 ちがうよ！ みどりのまるへ！";
+    fb.style.color = "#e74c3c";
+    az.setAttribute("stroke","#f39c12");
+    dragX = z.x; dragY = z.y;
+    moveDragPlayer(dragX, dragY, LABEL[activePlayerKey]);
+    playMiss();
+  }
+  expl.innerHTML = q.explanation.replace(/\n/g,"<br>");
+  document.getElementById("next-btn").textContent = "つぎへ →";
+}
+
+// 中継問題の各ステップ（1ステップ50点）
+function handleRelayResult(q, hit, z, az) {
+  const step = q.steps[stepIndex];
+  const fb   = document.getElementById("feedback");
+  const expl = document.getElementById("explanation");
+
+  if (hit) {
+    score += 50;
+    document.getElementById("score").textContent = `⭐ ${score} ポイント`;
+    fb.textContent = "🎉 せいかい！ +50ポイント";
+    fb.style.color = "#2ecc71";
+    az.setAttribute("stroke","#2ecc71");
+    playHit();
+  } else {
+    fb.textContent = "💦 ちがうよ！ みどりのまるへ！";
+    fb.style.color = "#e74c3c";
+    az.setAttribute("stroke","#f39c12");
+    dragX = z.x; dragY = z.y;
+    moveDragPlayer(dragX, dragY, LABEL[activePlayerKey]);
+    playMiss();
+  }
+  expl.innerHTML = step.success.replace(/\n/g,"<br>");
+
+  const lastStep = stepIndex >= q.steps.length - 1;
+  document.getElementById("next-btn").textContent = lastStep ? "つぎへ →" : "つぎのステップ →";
+}
+
+function showArrow(from, to) {
+  const line = document.getElementById("arr-line");
+  const head = document.getElementById("arr-head");
+  line.setAttribute("x1", from.x); line.setAttribute("y1", from.y);
+  line.setAttribute("x2", to.x);   line.setAttribute("y2", to.y);
+  line.setAttribute("opacity","0.8");
+  const angle = Math.atan2(to.y - from.y, to.x - from.x);
+  const L = 15;
+  const ax = to.x - L*Math.cos(angle - Math.PI/6);
+  const ay = to.y - L*Math.sin(angle - Math.PI/6);
+  const bx = to.x - L*Math.cos(angle + Math.PI/6);
+  const by = to.y - L*Math.sin(angle + Math.PI/6);
+  head.setAttribute("points", `${to.x},${to.y} ${ax},${ay} ${bx},${by}`);
+  head.setAttribute("opacity","0.8");
+}
+
+// ============================================================
+// 次の問題 / 終了
+// ============================================================
+// 「つぎへ」ボタン：中継ならステップを進め、おわりなら次の問題へ
+function proceed() {
+  const q = QUESTIONS[currentQ];
+  if (q.steps && stepIndex < q.steps.length - 1) {
+    // いま終わったステップの選手を、中継・カバーした場所にグレーで残す
+    const done = q.steps[stepIndex];
+    const stamp = chars[done.playerKey];
+    stamp.setAttribute("transform", `translate(${done.answerZone.x},${done.answerZone.y})`);
+    stamp.setAttribute("opacity", "1");
+    setupStep(q, stepIndex + 1);
+  } else {
+    nextQuestion();
+  }
+}
+
+function nextQuestion() {
+  currentQ++;
+  if (currentQ >= QUESTIONS.length) {
+    showFinish();
+  } else {
+    setupQuestion(currentQ);
+  }
+}
+
+const GAME_UI = ["svg-wrap","q-text","situation","tip","feedback-area","next-btn","hint","header"];
+
+function showFinish() {
+  document.getElementById("step-prompt").style.display = "none";
+  GAME_UI.forEach(id => { document.getElementById(id).style.display = "none"; });
+
+  const maxScore = QUESTIONS.length * 100;
+  document.getElementById("final-score").textContent = `⭐ ${score} / ${maxScore} ポイント`;
+  const msgs = [
+    "もう少し練習しよう！",
+    "いいね！だんだんわかってきた！",
+    "じょうず！おぼえてきたね！",
+    "すごい！ほぼパーフェクト！",
+    "かんぺき！バッチリだ！",
+  ];
+  const msgIdx = Math.min(Math.floor(score / 100), msgs.length - 1);
+  document.getElementById("finish-msg").innerHTML =
+    `${msgs[msgIdx]}<br>${CHAPTERS[currentChapter].clear}`;
+  document.getElementById("finish-screen").style.display = "flex";
+  playFanfare();
+}
+
+// 編をえらんでゲーム開始
+function chooseChapter(key) {
+  currentChapter = key;
+  QUESTIONS = CHAPTERS[key].questions;
+  document.getElementById("start-screen").style.display = "none";
+  startGame();
+}
+
+// 紹介ページから編えらびへ
+function enterGame() {
+  document.getElementById("welcome-screen").style.display = "none";
+  document.getElementById("start-screen").style.display = "flex";
+}
+
+// スタート画面（編えらび）へ
+function showStart() {
+  document.getElementById("finish-screen").style.display = "none";
+  document.getElementById("section-intro").style.display = "none";
+  document.getElementById("step-prompt").style.display = "none";
+  GAME_UI.forEach(id => { document.getElementById(id).style.display = "none"; });
+  document.getElementById("start-screen").style.display = "flex";
+}
+
+function startGame() {
+  currentQ = 0; score = 0;
+  document.getElementById("score").textContent = "⭐ 0 ポイント";
+  GAME_UI.forEach(id => {
+    document.getElementById(id).style.display = (id === "next-btn") ? "none" : "";
+  });
+  document.getElementById("finish-screen").style.display = "none";
+  setupQuestion(0);
+}
+
+// 起動：まずスタート画面を出す
+showStart();
+</script>
+</body>
+</html>
